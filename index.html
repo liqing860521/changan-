@@ -1,0 +1,2201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>食堂满意度数据分析系统</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  min-height: 100vh;
+  padding: 20px;
+}
+.container { max-width: 1200px; margin: 0 auto; }
+
+.nav {
+  background: white;
+  border-radius: 16px;
+  padding: 8px;
+  margin-bottom: 24px;
+  display: flex;
+  gap: 4px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+}
+.nav-btn {
+  flex: 1;
+  padding: 14px 20px;
+  border: none;
+  background: transparent;
+  border-radius: 12px;
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 600;
+  color: #666;
+  transition: all 0.3s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.nav-btn:hover { background: #f0f0ff; color: #667eea; }
+.nav-btn.active { background: #667eea; color: white; }
+
+.panel { display: none; }
+.panel.active { display: block; }
+
+.card {
+  background: white;
+  border-radius: 16px;
+  padding: 32px;
+  margin-bottom: 24px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+}
+.card h2 {
+  font-size: 22px;
+  color: #333;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 2px solid #f0f0f0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.card h2 .icon { font-size: 26px; }
+
+/* 上传区域 */
+.upload-zone {
+  border: 3px dashed #d0d5f0;
+  border-radius: 16px;
+  padding: 48px 32px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.3s;
+  background: #fafbff;
+  margin-bottom: 24px;
+}
+.upload-zone:hover {
+  border-color: #667eea;
+  background: #f0f2ff;
+}
+.upload-zone.dragover {
+  border-color: #667eea;
+  background: #eef0ff;
+  transform: scale(1.01);
+}
+.upload-zone .upload-icon { font-size: 56px; margin-bottom: 16px; }
+.upload-zone .upload-text { font-size: 18px; color: #667eea; font-weight: 700; margin-bottom: 8px; }
+.upload-zone .upload-hint { font-size: 14px; color: #999; }
+.upload-zone input[type="file"] { display: none; }
+
+.file-info {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 24px;
+  background: linear-gradient(135deg, #e8f5e9, #f1f8e9);
+  border-radius: 14px;
+  margin-bottom: 24px;
+  border: 1px solid #c8e6c9;
+}
+.file-info .file-icon { font-size: 36px; }
+.file-info .file-name { font-weight: 700; font-size: 16px; color: #2e7d32; }
+.file-info .file-meta { font-size: 13px; color: #666; margin-top: 4px; }
+.file-info .file-remove {
+  margin-left: auto;
+  padding: 8px 16px;
+  border: 2px solid #e74c3c;
+  background: white;
+  color: #e74c3c;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 13px;
+  transition: all 0.3s;
+}
+.file-info .file-remove:hover { background: #e74c3c; color: white; }
+
+.template-hint {
+  background: #fff9e6;
+  border: 1px solid #f0d060;
+  border-radius: 12px;
+  padding: 16px 20px;
+  margin-bottom: 24px;
+  font-size: 14px;
+  color: #8a6d14;
+  line-height: 1.8;
+}
+.template-hint strong { color: #e88900; }
+.template-hint .download-link {
+  color: #667eea;
+  cursor: pointer;
+  text-decoration: underline;
+  font-weight: 600;
+}
+
+/* 统计面板 */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.stat-card {
+  background: linear-gradient(135deg, #f8f9ff 0%, #f0f2ff 100%);
+  border-radius: 14px;
+  padding: 20px;
+  text-align: center;
+  border: 1px solid #e8ebf8;
+}
+.stat-card .stat-label { font-size: 13px; color: #888; margin-bottom: 8px; }
+.stat-card .stat-value { font-size: 32px; font-weight: 800; color: #667eea; }
+.stat-card .stat-total { font-size: 13px; color: #aaa; margin-top: 4px; }
+
+.overall-card {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+}
+.overall-card .stat-label { color: rgba(255,255,255,0.8); }
+.overall-card .stat-value { color: white; font-size: 42px; }
+.overall-card .stat-total { color: rgba(255,255,255,0.7); }
+
+/* 维度得分表 */
+.dimension-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.dimension-table th,
+.dimension-table td {
+  padding: 14px 16px;
+  text-align: left;
+  border-bottom: 1px solid #f0f0f0;
+}
+.dimension-table th {
+  background: #fafbff;
+  font-size: 13px;
+  color: #888;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.dimension-table td { font-size: 15px; color: #333; }
+.dimension-table .rank { font-weight: 700; color: #667eea; }
+.dimension-table .score-bar-wrap {
+  flex: 1;
+  height: 10px;
+  background: #f0f0f0;
+  border-radius: 5px;
+  overflow: hidden;
+  min-width: 120px;
+}
+.dimension-table .score-bar {
+  height: 100%;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #667eea, #764ba2);
+  transition: width 0.6s ease;
+}
+.dimension-table .score-num {
+  font-weight: 700;
+  font-size: 18px;
+  color: #667eea;
+  min-width: 50px;
+  text-align: right;
+}
+.dimension-table .score-star {
+  color: #f0a500;
+  font-size: 14px;
+  letter-spacing: 2px;
+}
+
+/* 部门排名 */
+.dept-rank-item {
+  display: flex;
+  align-items: center;
+  padding: 16px 20px;
+  margin-bottom: 10px;
+  background: #fafbff;
+  border-radius: 12px;
+  border: 1px solid #eef0f7;
+  gap: 16px;
+}
+.dept-rank-item.top { background: linear-gradient(135deg, #fff9e6, #fff3cc); border-color: #f0d060; }
+.dept-rank-item.bottom { background: linear-gradient(135deg, #ffe8e8, #ffd6d6); border-color: #f0a0a0; }
+.dept-rank-num {
+  width: 40px; height: 40px;
+  border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 18px;
+  background: #e0e4f0; color: #666;
+}
+.dept-rank-item.top .dept-rank-num {
+  background: linear-gradient(135deg, #f0a500, #e88900);
+  color: white;
+}
+.dept-rank-item.bottom .dept-rank-num {
+  background: linear-gradient(135deg, #e74c3c, #c0392b);
+  color: white;
+}
+.dept-rank-info { flex: 1; }
+.dept-rank-name { font-weight: 700; font-size: 16px; color: #333; }
+.dept-rank-count { font-size: 13px; color: #999; }
+.dept-rank-score { font-weight: 800; font-size: 22px; color: #667eea; }
+.dept-rank-item.bottom .dept-rank-score { color: #e74c3c; }
+
+/* 空状态 */
+.empty-state {
+  text-align: center;
+  padding: 60px 20px;
+  color: #ccc;
+}
+.empty-state .empty-icon { font-size: 64px; margin-bottom: 16px; }
+.empty-state p { font-size: 16px; }
+
+/* 响应式 */
+@media (max-width: 768px) {
+  .card { padding: 20px; }
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .dimension-table th:nth-child(4),
+  .dimension-table td:nth-child(4) { display: none; }
+}
+
+.btn, .nav-btn {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.toast {
+  position: fixed;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #333;
+  color: white;
+  padding: 14px 32px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  z-index: 9999;
+  animation: toastIn 0.4s ease, toastOut 0.4s ease 2s forwards;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+}
+@keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(-20px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+@keyframes toastOut { from { opacity: 1; } to { opacity: 0; } }
+
+.flex-row { display: flex; align-items: center; gap: 8px; }
+.text-right { text-align: right; }
+
+/* 综合报告样式 */
+.report-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+.report-stat-card {
+  background: linear-gradient(135deg, #f8f9ff 0%, #f0f2ff 100%);
+  border-radius: 14px;
+  padding: 20px;
+  text-align: center;
+  border: 1px solid #e8ebf8;
+}
+.report-stat-card.highlight {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+}
+.report-stat-card .r-label { font-size: 13px; color: #888; margin-bottom: 8px; }
+.report-stat-card.highlight .r-label { color: rgba(255,255,255,0.8); }
+.report-stat-card .r-value { font-size: 34px; font-weight: 800; color: #667eea; }
+.report-stat-card.highlight .r-value { color: white; }
+.report-stat-card .r-sub { font-size: 13px; color: #aaa; margin-top: 4px; }
+.report-stat-card.highlight .r-sub { color: rgba(255,255,255,0.7); }
+
+.report-section {
+  margin-bottom: 28px;
+}
+.report-section h3 {
+  font-size: 18px;
+  color: #333;
+  margin-bottom: 16px;
+  padding-left: 14px;
+  border-left: 4px solid #667eea;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.report-canteen-block {
+  background: #fafbff;
+  border-radius: 14px;
+  padding: 24px;
+  margin-bottom: 20px;
+  border: 1px solid #eef0f7;
+}
+.report-canteen-block h4 {
+  font-size: 17px;
+  color: #333;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.report-canteen-block h4 .badge {
+  display: inline-block;
+  padding: 4px 14px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 700;
+  color: white;
+}
+.report-canteen-block h4 .badge.c1 { background: #667eea; }
+.report-canteen-block h4 .badge.c2 { background: #f0a500; }
+
+.report-improve-list {
+  list-style: none;
+  padding: 0;
+}
+.report-improve-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 8px;
+  background: white;
+  border-radius: 10px;
+  border: 1px solid #f0f0f0;
+}
+.report-improve-list li .improve-rank {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  background: #ffe0e0;
+  color: #e74c3c;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 14px;
+  flex-shrink: 0;
+}
+.report-improve-list li .improve-dim {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 600;
+  color: #333;
+}
+.report-improve-list li .improve-score {
+  font-weight: 700;
+  font-size: 16px;
+  color: #e74c3c;
+}
+.report-improve-list li .improve-tag {
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-weight: 600;
+}
+.report-improve-list li .improve-tag.urgent { background: #ffe0e0; color: #e74c3c; }
+.report-improve-list li .improve-tag.warning { background: #fff3cc; color: #e88900; }
+.report-improve-list li .improve-tag.normal { background: #e0f0e0; color: #27ae60; }
+
+.report-comparison-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 12px;
+}
+.report-comparison-table th, .report-comparison-table td {
+  padding: 12px 14px;
+  text-align: center;
+  border-bottom: 1px solid #f0f0f0;
+  font-size: 14px;
+}
+.report-comparison-table th {
+  background: #fafbff;
+  font-weight: 700;
+  color: #555;
+}
+.report-comparison-table td { color: #333; }
+.report-comparison-table .c1-col { color: #667eea; font-weight: 700; }
+.report-comparison-table .c2-col { color: #f0a500; font-weight: 700; }
+.report-comparison-table .better { color: #27ae60; font-weight: 700; }
+
+/* 建议分类分析 */
+.suggestion-category {
+  background: white;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 14px;
+  border: 1px solid #eef0f7;
+}
+.suggestion-category h5 {
+  font-size: 16px;
+  color: #333;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.suggestion-category h5 .cat-badge {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 14px;
+  font-size: 12px;
+  font-weight: 700;
+  color: white;
+}
+.suggestion-category .suggestion-list {
+  list-style: none;
+  padding: 0;
+}
+.suggestion-category .suggestion-list li {
+  padding: 8px 14px;
+  margin-bottom: 6px;
+  background: #fafbff;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #555;
+  line-height: 1.7;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.suggestion-category .suggestion-list li .sug-icon {
+  color: #667eea;
+  flex-shrink: 0;
+}
+.suggestion-category .improve-advice {
+  margin-top: 12px;
+  padding: 12px 16px;
+  background: #fff9e6;
+  border-radius: 10px;
+  border-left: 4px solid #f0a500;
+  font-size: 14px;
+  color: #8a6d14;
+  line-height: 1.8;
+}
+.suggestion-summary-box {
+  background: linear-gradient(135deg, #f8f9ff 0%, #f0f2ff 100%);
+  border-radius: 14px;
+  padding: 20px;
+  margin-bottom: 20px;
+  border: 1px solid #e8ebf8;
+}
+.suggestion-summary-box .cat-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+.suggestion-summary-box .cat-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  background: white;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+}
+
+@media (max-width: 768px) {
+  .report-summary-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* 数据预览表 */
+.data-preview-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin-top: 16px;
+}
+.data-preview-table th, .data-preview-table td {
+  padding: 8px 10px;
+  border: 1px solid #eef0f7;
+  text-align: center;
+}
+.data-preview-table th {
+  background: #fafbff;
+  color: #555;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.data-preview-table td { color: #333; }
+.data-preview-wrap {
+  max-height: 400px;
+  overflow: auto;
+  border-radius: 10px;
+  border: 1px solid #eef0f7;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- 导航 -->
+  <nav class="nav">
+    <button class="nav-btn active" onclick="switchPanel('data', event)">
+      <span>📂</span> 调查数据
+    </button>
+    <button class="nav-btn" onclick="switchPanel('stats', event)">
+      <span>📊</span> 满意度统计
+    </button>
+    <button class="nav-btn" onclick="switchPanel('dept', event)">
+      <span>🏢</span> 部门分析
+    </button>
+    <button class="nav-btn" onclick="switchPanel('report', event)">
+      <span>📄</span> 综合报告
+    </button>
+  </nav>
+
+  <!-- 调查数据（上传） -->
+  <div id="panel-data" class="panel active">
+    <div class="card">
+      <h2><span class="icon">📂</span> 调查数据</h2>
+
+      <!-- 模板下载提示 -->
+      <div class="template-hint">
+        <strong>📋 Excel 数据格式说明：</strong><br>
+        请确保您的 Excel/CSV 文件包含以下列（列名需完全匹配）：<br>
+        <code>调研对象</code>（一食堂/二食堂）、<code>所在部门</code>、<code>食品卫生</code>、<code>菜品品种</code>、<code>菜品味道</code>、<code>米饭质量</code>、<code>饭菜分量</code>、<code>饭菜温度</code>、<code>营养搭配</code>、<code>用餐环境</code>、<code>服务态度</code>、<code>创新程度</code>、<code>建议</code>（可选）<br>
+        各维度填写文字评价：<code>非常满意</code>（5分）、<code>满意</code>（4分）、<code>一般</code>（3分）、<code>较差</code>（2分）、<code>差</code>（1分），系统会自动换算<br>
+        <span class="download-link" onclick="downloadTemplate()">📥 下载 Excel 模板</span>
+      </div>
+
+      <!-- 上传区域 -->
+      <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+        <div class="upload-icon">📁</div>
+        <div class="upload-text">点击上传或拖拽文件到此处</div>
+        <div class="upload-hint">支持 .xlsx、.xls、.csv 格式</div>
+        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" onchange="handleFile(event)">
+      </div>
+
+      <!-- 文件信息 -->
+      <div class="file-info" id="fileInfo" style="display:none;">
+        <span class="file-icon">📄</span>
+        <div>
+          <div class="file-name" id="fileName"></div>
+          <div class="file-meta" id="fileMeta"></div>
+        </div>
+        <button class="file-remove" onclick="clearData()">✕ 移除</button>
+      </div>
+
+      <!-- 数据预览 -->
+      <div id="dataPreview"></div>
+    </div>
+  </div>
+
+  <!-- 满意度统计 -->
+  <div id="panel-stats" class="panel">
+    <div class="card" style="padding:16px 32px;">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <label style="font-weight:600;font-size:15px;white-space:nowrap;">🏪 筛选食堂：</label>
+        <select id="canteenFilter" onchange="renderStats()" style="max-width:200px;width:100%;padding:12px 16px;border:2px solid #e0e0e0;border-radius:10px;font-size:15px;color:#333;cursor:pointer;">
+          <option value="">全部食堂</option>
+          <option value="一食堂">一食堂</option>
+          <option value="二食堂">二食堂</option>
+        </select>
+      </div>
+    </div>
+    <div class="stats-grid" id="statsOverview"></div>
+    <div class="card">
+      <h2><span class="icon">📈</span> 各维度满意度详情</h2>
+      <div style="overflow-x:auto;">
+        <table class="dimension-table" id="dimensionTable">
+          <thead>
+            <tr><th>排名</th><th>调查维度</th><th>满意度得分</th><th>星级</th><th>得分分布</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div id="statsEmpty" class="empty-state" style="display:none;">
+        <div class="empty-icon">📊</div>
+        <p>暂无调查数据，请先上传数据文件</p>
+      </div>
+    </div>
+    <div class="card" id="statsChartCard">
+      <h2><span class="icon">📊</span> 一食堂 vs 二食堂 — 各维度满意度对比</h2>
+      <div style="position:relative;height:400px;">
+        <canvas id="statsBarChart"></canvas>
+      </div>
+      <div id="statsChartEmpty" class="empty-state" style="display:none;">
+        <div class="empty-icon">📊</div>
+        <p>需要一食堂和二食堂都有数据才能对比</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 部门分析 -->
+  <div id="panel-dept" class="panel">
+    <div class="card" style="padding:16px 32px;">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <label style="font-weight:600;font-size:15px;white-space:nowrap;">🏪 筛选食堂：</label>
+        <select id="canteenFilterDept" onchange="renderDeptRanking()" style="max-width:200px;width:100%;padding:12px 16px;border:2px solid #e0e0e0;border-radius:10px;font-size:15px;color:#333;cursor:pointer;">
+          <option value="">全部食堂</option>
+          <option value="一食堂">一食堂</option>
+          <option value="二食堂">二食堂</option>
+        </select>
+      </div>
+    </div>
+    <div class="card">
+      <h2><span class="icon">🏢</span> 按部门满意度排名</h2>
+      <div id="deptRanking"></div>
+      <div id="deptEmpty" class="empty-state" style="display:none;">
+        <div class="empty-icon">🏢</div>
+        <p>暂无部门数据</p>
+      </div>
+    </div>
+    <div class="card" id="deptChartCard">
+      <h2><span class="icon">📊</span> 一食堂 vs 二食堂 — 各部门综合满意度对比</h2>
+      <div style="position:relative;height:400px;">
+        <canvas id="deptBarChart"></canvas>
+      </div>
+      <div id="deptChartEmpty" class="empty-state" style="display:none;">
+        <div class="empty-icon">📊</div>
+        <p>需要一食堂和二食堂都有数据才能对比</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 综合报告 -->
+  <div id="panel-report" class="panel">
+    <div class="card">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+        <h2 style="margin-bottom:0;border-bottom:none;padding-bottom:0;"><span class="icon">📄</span> 食堂满意度综合报告</h2>
+        <button id="btnDownloadReport" onclick="downloadReport()" style="display:none;padding:12px 24px;background:linear-gradient(135deg,#667eea,#764ba2);color:white;border:none;border-radius:10px;font-size:14px;font-weight:600;cursor:pointer;transition:all 0.3s;box-shadow:0 4px 12px rgba(102,126,234,0.3);" onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 6px 20px rgba(102,126,234,0.4)'" onmouseout="this.style.transform='translateY(0)';this.style.boxShadow='0 4px 12px rgba(102,126,234,0.3)'">
+          📥 下载综合报告
+        </button>
+      </div>
+      <div id="reportContent" style="margin-top:24px;">
+        <div id="reportEmpty" class="empty-state">
+          <div class="empty-icon">📄</div>
+          <p>暂无调查数据，无法生成报告</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+// ==================== 全局数据存储 ====================
+let allRecords = [];
+
+const DIMENSIONS = [
+  '食品卫生', '菜品品种', '菜品味道', '米饭质量',
+  '饭菜分量', '饭菜温度', '营养搭配', '用餐环境',
+  '服务态度', '创新程度'
+];
+const LEVELS = ['差', '较差', '一般', '满意', '非常满意'];
+
+// 文字评价 → 分数映射（兼容数字直接填写）
+const SCORE_TEXT_MAP = {
+  '非常满意': 5, '满意': 4, '一般': 3, '较差': 2, '差': 1,
+  '5': 5, '4': 4, '3': 3, '2': 2, '1': 1
+};
+
+// ==================== Toast ====================
+function showToast(msg, type) {
+  type = type || 'info';
+  const old = document.querySelector('.toast');
+  if (old) old.remove();
+
+  const colors = {
+    ok: '#27ae60', warn: '#e88900', error: '#e74c3c', info: '#333'
+  };
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.innerText = msg;
+  t.style.background = colors[type] || colors.info;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+// ==================== 文件上传 ====================
+const uploadZone = document.getElementById('uploadZone');
+
+uploadZone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  uploadZone.classList.add('dragover');
+});
+uploadZone.addEventListener('dragleave', () => {
+  uploadZone.classList.remove('dragover');
+});
+uploadZone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  uploadZone.classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if (file) processFile(file);
+});
+
+function handleFile(event) {
+  const file = event.target.files[0];
+  if (file) processFile(file);
+}
+
+function processFile(file) {
+  const name = file.name.toLowerCase();
+  if (!name.endsWith('.xlsx') && !name.endsWith('.xls') && !name.endsWith('.csv')) {
+    showToast('请上传 .xlsx、.xls 或 .csv 格式的文件', 'warn');
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = new Uint8Array(e.target.result);
+      const workbook = XLSX.read(data, { type: 'array' });
+      const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+      const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+      parseAndStoreData(rows, file);
+    } catch(err) {
+      console.error(err);
+      showToast('文件解析失败，请检查文件格式', 'error');
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function parseAndStoreData(rows, file) {
+  if (rows.length === 0) {
+    showToast('文件中没有数据', 'warn');
+    return;
+  }
+
+  // 尝试匹配列名（兼容中英文、大小写）
+  const headers = Object.keys(rows[0]);
+  const findCol = (names) => {
+    for (const h of headers) {
+      const hl = h.trim().toLowerCase();
+      for (const n of names) {
+        if (hl === n.toLowerCase()) return h;
+      }
+    }
+    return null;
+  };
+
+  const colCanteen = findCol(['调研对象', '食堂', 'canteen']);
+  const colDept = findCol(['所在部门', '部门', 'department', 'dept']);
+  const colSuggest = findCol(['建议', 'suggestion', 'suggest']);
+
+  const dimCols = DIMENSIONS.map(dim => findCol([dim]));
+
+  if (!colCanteen || !colDept) {
+    showToast('缺少必要列：需要"调研对象"和"所在部门"列', 'error');
+    return;
+  }
+
+  const missingDims = dimCols.filter(c => !c);
+  if (missingDims.length > 0) {
+    showToast('缺少维度列：' + DIMENSIONS.filter((_, i) => !dimCols[i]).join('、'), 'error');
+    return;
+  }
+
+  // 解析数据
+  const records = [];
+  let skipped = 0;
+  for (const row of rows) {
+    const canteen = String(row[colCanteen] || '').trim();
+    const dept = String(row[colDept] || '').trim();
+    if (!canteen || !dept) { skipped++; continue; }
+
+    const scores = dimCols.map(col => {
+      const raw = String(row[col] || '').trim();
+      // 尝试文字→分数换算
+      const textScore = SCORE_TEXT_MAP[raw];
+      if (textScore !== undefined) return textScore;
+      // 兼容直接填数字
+      const v = parseFloat(raw);
+      return (isNaN(v) || v < 1 || v > 5) ? null : Math.round(v);
+    });
+
+    if (scores.some(s => s === null)) { skipped++; continue; }
+
+    const suggestion = colSuggest ? String(row[colSuggest] || '').trim() : '';
+
+    records.push({
+      canteen: canteen,
+      department: dept,
+      scores: scores,
+      suggestion: suggestion,
+      time: ''
+    });
+  }
+
+  if (records.length === 0) {
+    showToast('未能解析到有效数据，请检查格式', 'error');
+    return;
+  }
+
+  allRecords = records;
+
+  // 显示文件信息
+  document.getElementById('fileName').textContent = file.name;
+  document.getElementById('fileMeta').textContent =
+    `成功导入 ${records.length} 条记录` + (skipped > 0 ? `，跳过 ${skipped} 条无效数据` : '');
+  document.getElementById('fileInfo').style.display = 'flex';
+
+  // 显示数据预览
+  renderDataPreview();
+
+  showToast(`成功导入 ${records.length} 条调查记录`, 'ok');
+
+  // 刷新所有面板
+  renderAll();
+}
+
+function renderDataPreview() {
+  const container = document.getElementById('dataPreview');
+  if (allRecords.length === 0) {
+    container.innerHTML = '';
+    return;
+  }
+
+  // 只显示前20条
+  const preview = allRecords.slice(0, 20);
+  let html = '<div style="margin-top:16px;"><strong style="font-size:15px;color:#333;">📋 数据预览（前20条）</strong>';
+  html += `<span style="color:#999;font-size:13px;margin-left:8px;">共 ${allRecords.length} 条</span></div>`;
+  html += '<div class="data-preview-wrap"><table class="data-preview-table"><thead><tr>';
+  html += '<th>#</th><th>调研对象</th><th>所在部门</th>';
+  DIMENSIONS.forEach(d => html += `<th>${d}</th>`);
+  html += '<th>建议</th></tr></thead><tbody>';
+
+  preview.forEach((r, i) => {
+    html += `<tr><td>${i + 1}</td><td>${r.canteen}</td><td>${r.department}</td>`;
+    r.scores.forEach(s => html += `<td>${s}</td>`);
+    html += `<td style="text-align:left;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${escHtml(r.suggestion)}">${r.suggestion || '-'}</td>`;
+    html += '</tr>';
+  });
+
+  html += '</tbody></table></div>';
+  container.innerHTML = html;
+}
+
+function escHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function clearData() {
+  allRecords = [];
+  document.getElementById('fileInfo').style.display = 'none';
+  document.getElementById('dataPreview').innerHTML = '';
+  document.getElementById('fileInput').value = '';
+  showToast('已清除数据');
+  renderAll();
+}
+
+function downloadTemplate() {
+  const wb = XLSX.utils.book_new();
+  const header = ['调研对象', '所在部门', ...DIMENSIONS, '建议'];
+  const example = [
+    '一食堂', '营销中心', '满意', '非常满意', '满意', '一般', '满意', '非常满意', '满意', '满意', '非常满意', '满意', '希望增加川菜品种'
+  ];
+  const ws = XLSX.utils.aoa_to_sheet([header, example]);
+  ws['!cols'] = header.map(h => ({ wch: Math.max(h.length * 2, 12) }));
+  XLSX.utils.book_append_sheet(wb, ws, '调查数据');
+  XLSX.writeFile(wb, '食堂满意度调查模板.xlsx');
+  showToast('模板已下载', 'ok');
+}
+
+// ==================== 计算逻辑 ====================
+function getFilteredRecords() {
+  const filter = document.getElementById('canteenFilter').value;
+  return filter ? allRecords.filter(r => r.canteen === filter) : allRecords;
+}
+
+function getFilteredDeptRecords() {
+  const filter = document.getElementById('canteenFilterDept').value;
+  return filter ? allRecords.filter(r => r.canteen === filter) : allRecords;
+}
+
+function calcDimensionScores(records) {
+  return DIMENSIONS.map((dim, idx) => {
+    const scores = records.map(r => r.scores[idx]).filter(s => s != null);
+    if (scores.length === 0) return { dim, avg: 0, count: 0, scores: [] };
+    const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
+    return { dim, avg, count: scores.length, scores };
+  });
+}
+
+function calcOverallScore(dimScores) {
+  const valid = dimScores.filter(d => d.count > 0);
+  if (valid.length === 0) return 0;
+  return valid.reduce((a, b) => a + b.avg, 0) / valid.length;
+}
+
+function calcDeptScores(records) {
+  const deptMap = {};
+  records.forEach(r => {
+    if (!deptMap[r.department]) {
+      deptMap[r.department] = { records: [], scores: new Array(10).fill(null).map(() => []) };
+    }
+    deptMap[r.department].records.push(r);
+    r.scores.forEach((s, i) => {
+      if (s != null) deptMap[r.department].scores[i].push(s);
+    });
+  });
+
+  const result = Object.entries(deptMap).map(([dept, data]) => {
+    const dimAvgs = data.scores.map(arr => {
+      if (arr.length === 0) return 0;
+      return arr.reduce((a, b) => a + b, 0) / arr.length;
+    });
+    const validDimAvgs = dimAvgs.filter(a => a > 0);
+    const overall = validDimAvgs.length > 0
+      ? validDimAvgs.reduce((a, b) => a + b, 0) / validDimAvgs.length : 0;
+    return { dept, overall, dimAvgs, count: data.records.length };
+  });
+
+  result.sort((a, b) => b.overall - a.overall);
+  return result;
+}
+
+// ==================== 渲染 ====================
+function renderStats() {
+  const records = getFilteredRecords();
+  const dimScores = calcDimensionScores(records);
+  const overall = calcOverallScore(dimScores);
+
+  const overviewDiv = document.getElementById('statsOverview');
+  const overallPct = (overall / 5 * 100).toFixed(1);
+  const validDims = dimScores.filter(d => d.count > 0);
+  const best = validDims.length > 0 ? validDims.sort((a, b) => b.avg - a.avg)[0] : null;
+
+  overviewDiv.innerHTML = `
+    <div class="stat-card overall-card">
+      <div class="stat-label">综合满意度</div>
+      <div class="stat-value">${records.length > 0 ? overall.toFixed(2) : '--'}<span style="font-size:18px;"> 分</span></div>
+      <div class="stat-total">${records.length > 0 ? overallPct + '%（满分 5.00）' : '--'}</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">总记录数</div>
+      <div class="stat-value">${records.length}</div>
+      <div class="stat-total">份调查数据</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">参与部门数</div>
+      <div class="stat-value">${new Set(records.map(r => r.department)).size}</div>
+      <div class="stat-total">个部门</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">最高维度</div>
+      <div class="stat-value">${best ? best.avg.toFixed(2) : '--'}</div>
+      <div class="stat-total">${best ? best.dim : '--'}</div>
+    </div>
+  `;
+
+  const tbody = document.querySelector('#dimensionTable tbody');
+  const table = document.querySelector('#dimensionTable');
+  const statsEmpty = document.getElementById('statsEmpty');
+
+  if (records.length === 0) {
+    table.style.display = 'none';
+    statsEmpty.style.display = 'block';
+  } else {
+    table.style.display = '';
+    statsEmpty.style.display = 'none';
+    const sorted = [...dimScores].filter(d => d.count > 0).sort((a, b) => b.avg - a.avg);
+    tbody.innerHTML = sorted.map((d, i) => {
+      const pct = (d.avg / 5 * 100).toFixed(1);
+      const stars = '★'.repeat(Math.round(d.avg)) + '☆'.repeat(5 - Math.round(d.avg));
+      return `
+        <tr>
+          <td><span class="rank">#${i + 1}</span></td>
+          <td>${d.dim}</td>
+          <td><span class="score-num">${d.avg.toFixed(2)}</span><span style="font-size:13px;color:#999;">（${pct}%）</span></td>
+          <td><span class="score-star">${stars}</span></td>
+          <td>
+            <div class="flex-row">
+              <div class="score-bar-wrap">
+                <div class="score-bar" style="width:${pct}%"></div>
+              </div>
+              <span style="font-size:13px;color:#999;">${pct}%</span>
+            </div>
+          </td>
+        </tr>
+      `;
+    }).join('');
+  }
+}
+
+function renderDeptRanking() {
+  const records = getFilteredDeptRecords();
+  const deptScores = calcDeptScores(records);
+  const deptRanking = document.getElementById('deptRanking');
+  const deptEmpty = document.getElementById('deptEmpty');
+
+  if (deptScores.length === 0) {
+    deptRanking.innerHTML = '';
+    deptEmpty.style.display = 'block';
+  } else {
+    deptEmpty.style.display = 'none';
+    const n = deptScores.length;
+    deptRanking.innerHTML = deptScores.map((d, i) => {
+      const deptPct = (d.overall / 5 * 100).toFixed(1);
+      const isTop = i < 3;
+      const isBottom = i >= n - 3;
+      const itemClass = isTop ? 'top' : (isBottom ? 'bottom' : '');
+      const rankBadge = isBottom ? '⚠️' : '';
+      return `
+      <div class="dept-rank-item ${itemClass}">
+        <div class="dept-rank-num">${i + 1}</div>
+        <div class="dept-rank-info">
+          <div class="dept-rank-name">${rankBadge} ${d.dept}</div>
+          <div class="dept-rank-count">${d.count} 份数据</div>
+        </div>
+        <div class="dept-rank-score">${d.overall.toFixed(2)}</div>
+        <span style="font-size:13px;color:#999;">分（${deptPct}%）</span>
+      </div>
+    `;}).join('');
+  }
+}
+
+// ==================== 柱状图 ====================
+let statsChartInstance = null;
+let deptChartInstance = null;
+
+const CHART_COLORS = {
+  canteen1: { bg: 'rgba(102, 126, 234, 0.75)', border: '#667eea' },
+  canteen2: { bg: 'rgba(240, 165, 0, 0.75)', border: '#f0a500' }
+};
+
+function renderStatsBarChart() {
+  const c1Records = allRecords.filter(r => r.canteen === '一食堂');
+  const c2Records = allRecords.filter(r => r.canteen === '二食堂');
+
+  const canvas = document.getElementById('statsBarChart');
+  const ctx = canvas.getContext('2d');
+  const chartCard = document.getElementById('statsChartCard');
+  const chartEmpty = document.getElementById('statsChartEmpty');
+
+  if (statsChartInstance) { statsChartInstance.destroy(); statsChartInstance = null; }
+
+  if (c1Records.length === 0 && c2Records.length === 0) {
+    chartCard.style.display = 'none';
+    return;
+  }
+  chartCard.style.display = '';
+
+  const c1Avgs = DIMENSIONS.map((_, i) => {
+    const scores = c1Records.map(r => r.scores[i]).filter(s => s != null);
+    return scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
+  });
+  const c2Avgs = DIMENSIONS.map((_, i) => {
+    const scores = c2Records.map(r => r.scores[i]).filter(s => s != null);
+    return scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : 0;
+  });
+
+  // 计算百分比数据
+  const c1Pcts = c1Avgs.map(v => v > 0 ? (v / 5 * 100) : 0);
+  const c2Pcts = c2Avgs.map(v => v > 0 ? (v / 5 * 100) : 0);
+
+  statsChartInstance = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: DIMENSIONS,
+      datasets: [
+        {
+          label: '一食堂',
+          data: c1Avgs,
+          pctData: c1Pcts,
+          backgroundColor: CHART_COLORS.canteen1.bg,
+          borderColor: CHART_COLORS.canteen1.border,
+          borderWidth: 1.5,
+          borderRadius: 6
+        },
+        {
+          label: '二食堂',
+          data: c2Avgs,
+          pctData: c2Pcts,
+          backgroundColor: CHART_COLORS.canteen2.bg,
+          borderColor: CHART_COLORS.canteen2.border,
+          borderWidth: 1.5,
+          borderRadius: 6
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: 'top',
+          labels: { padding: 20, font: { size: 14 }, usePointStyle: true, pointStyleWidth: 10 }
+        },
+        tooltip: {
+          callbacks: {
+            label: function(ctx) {
+              const pct = ctx.raw > 0 ? (ctx.raw / 5 * 100).toFixed(1) : '0.0';
+              return ctx.dataset.label + ': ' + ctx.raw.toFixed(2) + ' 分（' + pct + '%）';
+            }
+          }
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: false,
+          min: 1,
+          max: 5,
+          ticks: { stepSize: 1, callback: v => v + ' 分' },
+          grid: { color: '#f0f0f0' }
+        },
+        x: {
+          ticks: { font: { size: 12 } },
+          grid: { display: false }
+        }
+      },
+      animation: {
+        onComplete: function() {
+          // 在柱状图上绘制百分比标签
+          const chartInstance = this;
+          const ctx2 = chartInstance.ctx;
+          ctx2.save();
+          ctx2.font = 'bold 11px "Microsoft YaHei", sans-serif';
+          ctx2.textAlign = 'center';
+          ctx2.textBaseline = 'bottom';
+
+          chartInstance.data.datasets.forEach(function(dataset, dsIdx) {
+            const meta = chartInstance.getDatasetMeta(dsIdx);
+            const pcts = dataset.pctData || [];
+            const colors = [CHART_COLORS.canteen1.border, CHART_COLORS.canteen2.border];
+            ctx2.fillStyle = colors[dsIdx] || '#333';
+
+            meta.data.forEach(function(bar, index) {
+              if (dataset.data[index] > 0 && pcts[index] > 0) {
+                ctx2.fillText(pcts[index].toFixed(1) + '%', bar.x, bar.y - 4);
+              }
+            });
+          });
+          ctx2.restore();
+        }
+      }
+    }
+  });
+}
+
+function renderDeptBarChart() {
+  const c1Records = allRecords.filter(r => r.canteen === '一食堂');
+  const c2Records = allRecords.filter(r => r.canteen === '二食堂');
+
+  const canvas = document.getElementById('deptBarChart');
+  const ctx = canvas.getContext('2d');
+  const chartCard = document.getElementById('deptChartCard');
+
+  if (deptChartInstance) { deptChartInstance.destroy(); deptChartInstance = null; }
+
+  if (c1Records.length === 0 && c2Records.length === 0) {
+    chartCard.style.display = 'none';
+    return;
+  }
+  chartCard.style.display = '';
+
+  const allDepts = [...new Set([...c1Records.map(r => r.department), ...c2Records.map(r => r.department)])];
+
+  const c1DeptAvgs = allDepts.map(dept => {
+    const deptRecords = c1Records.filter(r => r.department === dept);
+    if (deptRecords.length === 0) return 0;
+    const allScores = deptRecords.flatMap(r => r.scores);
+    return allScores.reduce((a, b) => a + b, 0) / allScores.length;
+  });
+  const c2DeptAvgs = allDepts.map(dept => {
+    const deptRecords = c2Records.filter(r => r.department === dept);
+    if (deptRecords.length === 0) return 0;
+    const allScores = deptRecords.flatMap(r => r.scores);
+    return allScores.reduce((a, b) => a + b, 0) / allScores.length;
+  });
+
+  const c1DeptPcts = c1DeptAvgs.map(v => v > 0 ? (v / 5 * 100) : 0);
+  const c2DeptPcts = c2DeptAvgs.map(v => v > 0 ? (v / 5 * 100) : 0);
+
+  deptChartInstance = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: allDepts,
+      datasets: [
+        {
+          label: '一食堂',
+          data: c1DeptAvgs,
+          pctData: c1DeptPcts,
+          backgroundColor: CHART_COLORS.canteen1.bg,
+          borderColor: CHART_COLORS.canteen1.border,
+          borderWidth: 1.5,
+          borderRadius: 6
+        },
+        {
+          label: '二食堂',
+          data: c2DeptAvgs,
+          pctData: c2DeptPcts,
+          backgroundColor: CHART_COLORS.canteen2.bg,
+          borderColor: CHART_COLORS.canteen2.border,
+          borderWidth: 1.5,
+          borderRadius: 6
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: {
+          position: 'top',
+          labels: { padding: 20, font: { size: 14 }, usePointStyle: true, pointStyleWidth: 10 }
+        },
+        tooltip: {
+          callbacks: {
+            label: function(ctx) {
+              const pct = ctx.raw > 0 ? (ctx.raw / 5 * 100).toFixed(1) : '0.0';
+              return ctx.dataset.label + ': ' + ctx.raw.toFixed(2) + ' 分（' + pct + '%）';
+            }
+          }
+        }
+      },
+      scales: {
+        y: {
+          beginAtZero: false,
+          min: 1,
+          max: 5,
+          ticks: { stepSize: 1, callback: v => v + ' 分' },
+          grid: { color: '#f0f0f0' }
+        },
+        x: {
+          ticks: { font: { size: 12 }, maxRotation: 45, minRotation: 0 },
+          grid: { display: false }
+        }
+      },
+      animation: {
+        onComplete: function() {
+          const chartInstance = this;
+          const ctx2 = chartInstance.ctx;
+          ctx2.save();
+          ctx2.font = 'bold 10px "Microsoft YaHei", sans-serif';
+          ctx2.textAlign = 'center';
+          ctx2.textBaseline = 'bottom';
+
+          chartInstance.data.datasets.forEach(function(dataset, dsIdx) {
+            const meta = chartInstance.getDatasetMeta(dsIdx);
+            const pcts = dataset.pctData || [];
+            const colors = [CHART_COLORS.canteen1.border, CHART_COLORS.canteen2.border];
+            ctx2.fillStyle = colors[dsIdx] || '#333';
+
+            meta.data.forEach(function(bar, index) {
+              if (dataset.data[index] > 0 && pcts[index] > 0) {
+                ctx2.fillText(pcts[index].toFixed(1) + '%', bar.x, bar.y - 4);
+              }
+            });
+          });
+          ctx2.restore();
+        }
+      }
+    }
+  });
+}
+
+// ==================== 建议分类分析引擎 ====================
+const SUGGESTION_CATEGORIES = {
+  '菜品口味': {
+    keywords: ['口味', '味道', '好吃', '难吃', '咸', '淡', '辣', '酸', '甜', '苦', '油腻', '清淡', '调味', '口感', '香', '腥', '膻'],
+    icon: '🍳',
+    color: '#e74c3c',
+    advice: '建议后厨定期进行口味调研，根据员工反馈调整调味方案；可推出低油低盐窗口满足健康需求；定期轮换厨师避免口味单一。'
+  },
+  '菜品品种': {
+    keywords: ['品种', '花样', '种类', '单一', '重复', '翻新', '更换', '换菜', '新菜', '菜单', '丰富', '少', '不多', '没得选', '选择'],
+    icon: '🍱',
+    color: '#f0a500',
+    advice: '建议建立菜品轮换制度，每周更新菜单；引入季节性和地方特色菜品；增设面食、盖浇饭、小炒等不同档口，增加员工选择空间。'
+  },
+  '饭菜温度': {
+    keywords: ['冷', '凉', '热', '温度', '保温', '不热', '温', '烫'],
+    icon: '🌡️',
+    color: '#3498db',
+    advice: '建议加强保温设备配置（保温车、保温灯等）；优化出餐流程缩短备餐到取餐时间；冬季可适当延长保温设备开启时长。'
+  },
+  '饭菜分量': {
+    keywords: ['分量', '少', '不够', '吃不饱', '量', '份量', '太少', '不足', '少得', '多点'],
+    icon: '⚖️',
+    color: '#9b59b6',
+    advice: '建议制定标准份量规范并张贴公示；提供"大份/小份"灵活选择；定期抽查打菜份量是否达标，避免人为缩水。'
+  },
+  '食品卫生': {
+    keywords: ['卫生', '干净', '脏', '虫', '头发', '异物', '不干净', '清洗', '消毒', '苍蝇', '蟑螂', '老鼠'],
+    icon: '🧹',
+    color: '#27ae60',
+    advice: '建议严格落实每日清洁消毒制度并公示检查记录；加强食材采购验收和储存管理；定期开展后厨卫生专项检查。'
+  },
+  '服务态度': {
+    keywords: ['态度', '服务', '脸色', '凶', '吼', '慢', '不理', '冷漠', '不热情', '笑', '礼貌', '不耐烦'],
+    icon: '😊',
+    color: '#e67e22',
+    advice: '建议定期开展服务礼仪培训；建立服务评价与奖惩挂钩机制；在打菜窗口设置服务监督牌方便反馈。'
+  },
+  '用餐环境': {
+    keywords: ['环境', '拥挤', '排队', '座位', '空调', '通风', '吵', '嘈杂', '闷', '光线', '暗', '桌椅', '地面', '脏乱'],
+    icon: '🏠',
+    color: '#2ecc71',
+    advice: '建议优化就餐动线和排队引导；定期维护空调通风设备；错峰就餐安排减少拥挤；及时修缮破损桌椅。'
+  },
+  '营养搭配': {
+    keywords: ['营养', '搭配', '素', '肉', '荤', '蔬菜', '均衡', '健康', '油腻', '太油'],
+    icon: '🥗',
+    color: '#1abc9c',
+    advice: '建议配备营养师参与菜单设计，确保荤素搭配合理；推出轻食沙拉吧等健康餐线；标注菜品营养信息。'
+  },
+  '价格方面': {
+    keywords: ['价格', '贵', '便宜', '涨价', '费用', '钱', '不值', '性价比', '收费', '贵了'],
+    icon: '💰',
+    color: '#c0392b',
+    advice: '建议定期公示食材采购成本，增强价格透明度；对比周边同类食堂价格保持竞争力；推出特价菜/优惠套餐。'
+  },
+  '米饭质量': {
+    keywords: ['米饭', '饭', '硬', '软', '夹生', '米', '稀', '干', '糊', '馊'],
+    icon: '🍚',
+    color: '#7f8c8d',
+    advice: '建议选用品质稳定的大米供应商；规范蒸饭流程（米水比、蒸制时间）；定期检查蒸饭设备确保正常运转。'
+  }
+};
+
+function analyzeSuggestions(records) {
+  const suggestions = records.filter(r => r.suggestion && r.suggestion.trim().length > 1);
+  if (suggestions.length === 0) {
+    return { hasSuggestions: false, categories: [], totalCount: 0, otherSuggestions: [] };
+  }
+
+  // 按食堂分组
+  const byCanteen = {};
+  suggestions.forEach(r => {
+    const c = r.canteen || '未知';
+    if (!byCanteen[c]) byCanteen[c] = [];
+    byCanteen[c].push(r);
+  });
+
+  // 分类匹配函数
+  function classifySuggestion(text) {
+    const lower = text.toLowerCase();
+    const matches = [];
+    for (const [catName, catConfig] of Object.entries(SUGGESTION_CATEGORIES)) {
+      let score = 0;
+      for (const kw of catConfig.keywords) {
+        if (lower.includes(kw.toLowerCase())) {
+          score += kw.length >= 2 ? 2 : 1; // 长关键词权重更高
+        }
+      }
+      if (score > 0) matches.push({ category: catName, score, config: catConfig });
+    }
+    matches.sort((a, b) => b.score - a.score);
+    return matches.length > 0 ? matches[0].category : '其他建议';
+  }
+
+  // 分类汇总（同时按食堂分开）
+  const categoryMap = {};
+  const otherList = [];
+
+  suggestions.forEach(r => {
+    const cat = classifySuggestion(r.suggestion);
+    if (cat === '其他建议') {
+      otherList.push(r);
+      return;
+    }
+    if (!categoryMap[cat]) {
+      categoryMap[cat] = { category: cat, config: SUGGESTION_CATEGORIES[cat], items: [], count: 0, canteens: {}, canteenItems: {} };
+    }
+    categoryMap[cat].items.push(r);
+    categoryMap[cat].count++;
+    const c = r.canteen || '未知';
+    categoryMap[cat].canteens[c] = (categoryMap[cat].canteens[c] || 0) + 1;
+    if (!categoryMap[cat].canteenItems[c]) {
+      categoryMap[cat].canteenItems[c] = [];
+    }
+    categoryMap[cat].canteenItems[c].push(r);
+  });
+
+  // 按数量排序
+  const sortedCategories = Object.values(categoryMap).sort((a, b) => b.count - a.count);
+
+  // 为每个分类的每个食堂分别生成内容总结
+  const allCanteenNames = [...new Set(suggestions.map(r => r.canteen))];
+  sortedCategories.forEach(cat => {
+    cat.summaries = {}; // 各食堂的总结
+    cat.advices = {};   // 各食堂的针对性建议
+    allCanteenNames.forEach(canteenName => {
+      const cItems = cat.canteenItems[canteenName] || [];
+      if (cItems.length > 0) {
+        cat.summaries[canteenName] = generateCanteenDimensionSummary(cat, cItems, canteenName);
+        cat.advices[canteenName] = generateCanteenAdvice(cat, cItems, canteenName);
+      } else {
+        cat.summaries[canteenName] = '无相关建议';
+        cat.advices[canteenName] = '--';
+      }
+    });
+  });
+
+  return {
+    hasSuggestions: true,
+    totalCount: suggestions.length,
+    categories: sortedCategories,
+    otherSuggestions: otherList,
+    byCanteen: byCanteen
+  };
+}
+
+// ==================== 按食堂分别总结建议内容 ====================
+function getKeywordFreq(items, keywords) {
+  const kwFreq = {};
+  const texts = items.map(r => r.suggestion);
+  keywords.forEach(kw => {
+    let count = 0;
+    texts.forEach(t => {
+      if (t.toLowerCase().includes(kw.toLowerCase())) count++;
+    });
+    if (count > 0) kwFreq[kw] = count;
+  });
+  return kwFreq;
+}
+
+function generateCanteenDimensionSummary(catData, canteenItems, canteenName) {
+  const kwFreq = getKeywordFreq(canteenItems, catData.config.keywords);
+  const total = canteenItems.length;
+  const category = catData.category;
+
+  switch (category) {
+    case '菜品口味': {
+      const hasXian = kwFreq['咸'] || 0, hasDan = kwFreq['淡'] || 0, hasYouNi = kwFreq['油腻'] || 0;
+      const hasLa = kwFreq['辣'] || 0, hasQingDan = kwFreq['清淡'] || 0;
+      const hasXing = kwFreq['腥'] || 0, hasShan = kwFreq['膻'] || 0;
+      const hasHaoChi = kwFreq['好吃'] || 0, hasNanChi = kwFreq['难吃'] || 0;
+      let parts = [];
+      if (hasXian > 0) parts.push(`${hasXian}人反映偏咸`);
+      if (hasDan > 0) parts.push(`${hasDan}人觉得偏淡`);
+      if (hasYouNi > 0) parts.push(`${hasYouNi}人认为油腻`);
+      if (hasLa > 0) parts.push(`${hasLa}人提到辣度不适`);
+      if (hasQingDan > 0) parts.push(`${hasQingDan}人希望更清淡`);
+      if (hasXing > 0) parts.push(`${hasXing}人反映有腥味`);
+      if (hasShan > 0) parts.push(`${hasShan}人反映有膻味`);
+      if (hasHaoChi > 0) parts.push(`${hasHaoChi}人对口味认可`);
+      if (hasNanChi > 0) parts.push(`${hasNanChi}人认为口感不佳`);
+      if (parts.length === 0) return `${canteenName}共${total}条口味相关建议。`;
+      return `${canteenName}共${total}条：${parts.join('；')}`;
+    }
+    case '菜品品种': {
+      const hasDanYi = kwFreq['单一'] || 0, hasChongFu = kwFreq['重复'] || 0;
+      const hasShao = kwFreq['少'] || 0, hasXinCai = kwFreq['新菜'] || 0;
+      let parts = [];
+      if (hasDanYi > 0) parts.push(`${hasDanYi}人认为品种单一`);
+      if (hasChongFu > 0) parts.push(`${hasChongFu}人反映菜品重复`);
+      if (hasShao > 0) parts.push(`${hasShao}人觉得选择太少`);
+      if (hasXinCai > 0) parts.push(`${hasXinCai}人提议推出新菜`);
+      if (parts.length === 0) return `${canteenName}共${total}条品种相关建议。`;
+      return `${canteenName}共${total}条：${parts.join('；')}`;
+    }
+    case '饭菜温度': {
+      const hasLeng = kwFreq['冷'] || 0, hasLiang = kwFreq['凉'] || 0;
+      const hasBuRe = kwFreq['不热'] || 0;
+      let parts = [];
+      if (hasLeng > 0) parts.push(`${hasLeng}人反映饭菜冷了`);
+      if (hasLiang > 0) parts.push(`${hasLiang}人觉得偏凉`);
+      if (hasBuRe > 0) parts.push(`${hasBuRe}人认为不够热`);
+      if (parts.length === 0) return `${canteenName}共${total}条温度相关建议。`;
+      return `${canteenName}共${total}条：${parts.join('；')}`;
+    }
+    case '饭菜分量': {
+      const hasShao = kwFreq['少'] || 0, hasBuGou = kwFreq['不够'] || 0;
+      const hasBuZu = kwFreq['不足'] || 0, hasChiBuBao = kwFreq['吃不饱'] || 0;
+      let parts = [];
+      if (hasShao > 0) parts.push(`${hasShao}人觉得分量偏少`);
+      if (hasBuGou > 0) parts.push(`${hasBuGou}人认为不够吃`);
+      if (hasBuZu > 0) parts.push(`${hasBuZu}人提到分量不足`);
+      if (hasChiBuBao > 0) parts.push(`${hasChiBuBao}人反映吃不饱`);
+      if (parts.length === 0) return `${canteenName}共${total}条分量相关建议。`;
+      return `${canteenName}共${total}条：${parts.join('；')}`;
+    }
+    case '食品卫生': {
+      const hasZang = kwFreq['脏'] || 0, hasChong = kwFreq['虫'] || 0;
+      const hasTouFa = kwFreq['头发'] || 0, hasYiWu = kwFreq['异物'] || 0;
+      const hasBuGanJing = kwFreq['不干净'] || 0;
+      let parts = [];
+      if (hasZang > 0) parts.push(`${hasZang}人反映环境脏`);
+      if (hasChong > 0) parts.push(`${hasChong}人发现虫子`);
+      if (hasTouFa > 0) parts.push(`${hasTouFa}人发现头发`);
+      if (hasYiWu > 0) parts.push(`${hasYiWu}人发现异物`);
+      if (hasBuGanJing > 0) parts.push(`${hasBuGanJing}人认为不干净`);
+      if (parts.length === 0) return `${canteenName}共${total}条卫生相关建议。`;
+      return `${canteenName}共${total}条：${parts.join('；')}（⚠️需高度重视）`;
+    }
+    case '服务态度': {
+      const hasTaiDu = kwFreq['态度'] || 0, hasMan = kwFreq['慢'] || 0;
+      const hasLengMo = kwFreq['冷漠'] || 0, hasBuNaiFan = kwFreq['不耐烦'] || 0;
+      let parts = [];
+      if (hasTaiDu > 0) parts.push(`${hasTaiDu}人提到态度问题`);
+      if (hasMan > 0) parts.push(`${hasMan}人觉得打菜慢`);
+      if (hasLengMo > 0) parts.push(`${hasLengMo}人认为态度冷漠`);
+      if (hasBuNaiFan > 0) parts.push(`${hasBuNaiFan}人反映不耐烦`);
+      if (parts.length === 0) return `${canteenName}共${total}条服务相关建议。`;
+      return `${canteenName}共${total}条：${parts.join('；')}`;
+    }
+    case '用餐环境': {
+      const hasYongJi = kwFreq['拥挤'] || 0, hasPaiDui = kwFreq['排队'] || 0;
+      const hasZuoWei = kwFreq['座位'] || 0, hasMen = kwFreq['闷'] || 0;
+      const hasChao = kwFreq['吵'] || 0;
+      let parts = [];
+      if (hasYongJi > 0) parts.push(`${hasYongJi}人反映拥挤`);
+      if (hasPaiDui > 0) parts.push(`${hasPaiDui}人提到排队久`);
+      if (hasZuoWei > 0) parts.push(`${hasZuoWei}人反映座位不足`);
+      if (hasMen > 0) parts.push(`${hasMen}人觉得闷热`);
+      if (hasChao > 0) parts.push(`${hasChao}人认为嘈杂`);
+      if (parts.length === 0) return `${canteenName}共${total}条环境相关建议。`;
+      return `${canteenName}共${total}条：${parts.join('；')}`;
+    }
+    case '营养搭配': {
+      const hasSu = kwFreq['素'] || 0, hasRou = kwFreq['肉'] || 0;
+      const hasShuCai = kwFreq['蔬菜'] || 0, hasYouNi2 = kwFreq['油腻'] || 0;
+      const hasTaiYou = kwFreq['太油'] || 0;
+      let parts = [];
+      if (hasSu > 0) parts.push(`${hasSu}人提到素食需求`);
+      if (hasRou > 0) parts.push(`${hasRou}人提到荤菜需求`);
+      if (hasShuCai > 0) parts.push(`${hasShuCai}人希望增加蔬菜`);
+      if (hasYouNi2 + hasTaiYou > 0) parts.push(`${hasYouNi2 + hasTaiYou}人反映偏油腻`);
+      if (parts.length === 0) return `${canteenName}共${total}条营养搭配相关建议。`;
+      return `${canteenName}共${total}条：${parts.join('；')}`;
+    }
+    case '价格方面': {
+      const hasGui = kwFreq['贵'] || 0, hasZhangJia = kwFreq['涨价'] || 0;
+      const hasXingJiaBi = kwFreq['性价比'] || 0;
+      let parts = [];
+      if (hasGui > 0) parts.push(`${hasGui}人觉得价格偏贵`);
+      if (hasZhangJia > 0) parts.push(`${hasZhangJia}人关注涨价`);
+      if (hasXingJiaBi > 0) parts.push(`${hasXingJiaBi}人提到性价比低`);
+      if (parts.length === 0) return `${canteenName}共${total}条价格相关建议。`;
+      return `${canteenName}共${total}条：${parts.join('；')}`;
+    }
+    case '米饭质量': {
+      const hasYing = kwFreq['硬'] || 0, hasRuan = kwFreq['软'] || 0;
+      const hasJiaSheng = kwFreq['夹生'] || 0, hasSou = kwFreq['馊'] || 0;
+      let parts = [];
+      if (hasYing > 0) parts.push(`${hasYing}人反映偏硬`);
+      if (hasRuan > 0) parts.push(`${hasRuan}人觉得太软`);
+      if (hasJiaSheng > 0) parts.push(`${hasJiaSheng}人反馈夹生`);
+      if (hasSou > 0) parts.push(`${hasSou}人反映有馊味（⚠️）`);
+      if (parts.length === 0) return `${canteenName}共${total}条米饭质量相关建议。`;
+      return `${canteenName}共${total}条：${parts.join('；')}`;
+    }
+    default:
+      return `${canteenName}共${total}条相关建议。`;
+  }
+}
+
+// ==================== 按食堂分别生成针对性整改建议 ====================
+function generateCanteenAdvice(catData, canteenItems, canteenName) {
+  const kwFreq = getKeywordFreq(canteenItems, catData.config.keywords);
+  const category = catData.category;
+
+  switch (category) {
+    case '菜品口味': {
+      const hasXian = kwFreq['咸'] || 0, hasDan = kwFreq['淡'] || 0, hasYouNi = kwFreq['油腻'] || 0;
+      const hasXing = kwFreq['腥'] || 0, hasShan = kwFreq['膻'] || 0;
+      let advices = [];
+      if (hasXian > 0) advices.push('减少盐和酱油用量');
+      if (hasDan > 0) advices.push('适当增加调味');
+      if (hasYouNi > 0) advices.push('控制用油量，推出低油菜品');
+      if (hasXing > 0 || hasShan > 0) advices.push('加强食材去腥处理工序');
+      if (advices.length === 0) advices.push('关注员工口味偏好，定期调整调味方案');
+      return `${canteenName}应：${advices.join('；')}。`;
+    }
+    case '菜品品种': {
+      const hasDanYi = kwFreq['单一'] || 0, hasChongFu = kwFreq['重复'] || 0;
+      let advices = [];
+      if (hasDanYi > 0 || hasChongFu > 0) advices.push('建立菜品轮换制度，每周更换菜单');
+      advices.push('增设特色档口丰富选择');
+      if (advices.length === 0) advices.push('定期收集员工想吃的菜品并纳入菜单');
+      return `${canteenName}应：${advices.join('；')}。`;
+    }
+    case '饭菜温度': {
+      return `${canteenName}应：加强保温设备配置与维护；优化出餐流程缩短备餐到取餐的间隔时间。`;
+    }
+    case '饭菜分量': {
+      return `${canteenName}应：制定并公示标准份量；提供大小份灵活选择；定期抽查打菜份量是否达标。`;
+    }
+    case '食品卫生': {
+      return `${canteenName}应：立即排查后厨卫生隐患；严格落实每日清洁消毒制度；加强食材采购验收和储存管理。`;
+    }
+    case '服务态度': {
+      return `${canteenName}应：开展服务礼仪专项培训；建立服务评价与奖惩挂钩机制；设置服务监督牌方便员工反馈。`;
+    }
+    case '用餐环境': {
+      const hasYongJi = kwFreq['拥挤'] || 0, hasPaiDui = kwFreq['排队'] || 0;
+      if (hasYongJi > 0 || hasPaiDui > 0) {
+        return `${canteenName}应：优化就餐动线和排队引导；推行错峰就餐减少拥挤；增加高峰期服务窗口。`;
+      }
+      return `${canteenName}应：改善空调通风设施；定期维护桌椅和就餐设备。`;
+    }
+    case '营养搭配': {
+      return `${canteenName}应：配备营养师参与菜单设计；确保每餐荤素合理搭配；标注菜品营养信息供员工参考。`;
+    }
+    case '价格方面': {
+      return `${canteenName}应：定期公示食材采购成本；对标周边食堂保持价格竞争力；推出特价菜和优惠套餐。`;
+    }
+    case '米饭质量': {
+      const hasYing = kwFreq['硬'] || 0, hasJiaSheng = kwFreq['夹生'] || 0;
+      if (hasYing > 0 || hasJiaSheng > 0) {
+        return `${canteenName}应：调整米水比例和蒸制时间；定期检查蒸饭设备确保正常运转。`;
+      }
+      return `${canteenName}应：规范蒸饭标准流程；选用品质稳定的大米供应商。`;
+    }
+    default:
+      return `${canteenName}应：针对该维度收集到的建议逐条分析，制定专项改善措施。`;
+  }
+}
+
+function buildSuggestionAnalysisHTML(analysis, allRecords) {
+  if (!analysis.hasSuggestions) {
+    return `<div style="color:#999;text-align:center;padding:40px;font-size:15px;">
+      📝 暂无就餐人员建议数据（建议列未填写或为空）
+    </div>`;
+  }
+
+  const totalSuggestions = analysis.totalCount;
+  const suggestionRate = allRecords.length > 0 ? (totalSuggestions / allRecords.length * 100).toFixed(1) : 0;
+
+  // 收集所有出现的食堂名
+  const allCanteens = [...new Set(allRecords.map(r => r.canteen))];
+  // 确定各食堂的颜色主题
+  const canteenThemes = {
+    '一食堂': { color: '#667eea', bg: '#f5f6ff' },
+    '二食堂': { color: '#f0a500', bg: '#fffdf5' }
+  };
+
+  let html = '';
+
+  // 概览
+  html += `
+    <div class="suggestion-summary-box">
+      <div style="font-size:16px;font-weight:700;color:#333;margin-bottom:12px;">
+        📝 共收到 <span style="color:#667eea;font-size:22px;">${totalSuggestions}</span> 条有效建议（占全部问卷的 ${suggestionRate}%）
+      </div>
+    </div>
+  `;
+
+  // ========== 针对每个维度分别展示一二食堂 ==========
+  analysis.categories.forEach((cat, catIdx) => {
+    const canteenKeys = Object.keys(cat.canteenItems);
+    // 只展示有建议的食堂
+    const activeCanteens = allCanteens.filter(c => canteenKeys.includes(c));
+
+    html += `
+    <div class="suggestion-category" style="margin-bottom:20px;">
+      <h5>
+        ${cat.config.icon} ${cat.category}
+        <span class="cat-badge" style="background:${cat.config.color};">共 ${cat.count} 条</span>
+      </h5>
+    `;
+
+    if (activeCanteens.length === 1) {
+      // 只有一个食堂有数据
+      const cName = activeCanteens[0];
+      const theme = canteenThemes[cName] || { color: '#333', bg: '#fafbff' };
+      html += `
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div style="padding:12px 14px;background:${theme.bg};border-radius:8px;border-left:3px solid ${theme.color};">
+          <div style="font-size:12px;color:${theme.color};font-weight:700;margin-bottom:4px;">📋 ${cName} 内容总结</div>
+          <div style="font-size:13px;color:#555;line-height:1.7;">${cat.summaries[cName]}</div>
+        </div>
+        <div style="padding:12px 14px;background:#fff9e6;border-radius:8px;border-left:3px solid #f0a500;">
+          <div style="font-size:12px;color:#e88900;font-weight:700;margin-bottom:4px;">💡 整改建议</div>
+          <div style="font-size:13px;color:#8a6d14;line-height:1.7;">${cat.advices[cName]}</div>
+        </div>
+      </div>
+      `;
+    } else if (activeCanteens.length >= 2) {
+      // 两个食堂都有数据，分别展示
+      html += `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">`;
+      activeCanteens.forEach(cName => {
+        const theme = canteenThemes[cName] || { color: '#333', bg: '#fafbff' };
+        html += `
+        <div style="padding:14px;background:${theme.bg};border-radius:10px;border:1px solid #eef0f7;">
+          <div style="font-size:13px;color:${theme.color};font-weight:700;margin-bottom:6px;">
+            🏪 ${cName}（${cat.canteens[cName] || 0}条）
+          </div>
+          <div style="font-size:13px;color:#555;line-height:1.7;margin-bottom:10px;">
+            <span style="color:#999;">总结：</span>${cat.summaries[cName]}
+          </div>
+          <div style="font-size:13px;color:#8a6d14;line-height:1.7;padding:8px 10px;background:#fff9e6;border-radius:6px;">
+            <span style="color:#e88900;font-weight:600;">建议：</span>${cat.advices[cName]}
+          </div>
+        </div>
+        `;
+      });
+      html += `</div>`;
+    } else {
+      html += `<div style="padding:10px;color:#999;font-size:13px;">暂无该维度建议数据</div>`;
+    }
+
+    html += `</div>`;
+  });
+
+  // 其他建议
+  if (analysis.otherSuggestions.length > 0) {
+    html += `
+    <div class="suggestion-category" style="margin-bottom:20px;">
+      <h5>📌 其他建议 <span class="cat-badge" style="background:#999;">${analysis.otherSuggestions.length} 条</span></h5>
+      <div style="padding:12px 14px;background:#fafbff;border-radius:8px;font-size:13px;color:#999;line-height:1.7;">
+        涉及内容较分散，未能归入以上分类维度，建议逐条评估可行性。
+      </div>
+    </div>
+    `;
+  }
+
+  html += `
+    <div style="margin-top:16px;padding:12px 16px;background:#fafbff;border-radius:10px;font-size:14px;color:#555;line-height:1.8;">
+      <strong>📊 总结：</strong>
+      建议集中在 <strong>${analysis.categories.slice(0, 3).map(c => c.category).join('、')}</strong> 等方面。
+      一食堂和二食堂各有侧重，请对照各维度总结和针对性建议制定改善措施，并在后续调研中跟踪改进效果。
+    </div>
+  `;
+
+  return html;
+}
+
+// ==================== 综合报告 ====================
+function renderReport() {
+  const records = allRecords;
+  const reportContent = document.getElementById('reportContent');
+
+  if (records.length === 0) {
+    reportContent.innerHTML = `
+      <div id="reportEmpty" class="empty-state">
+        <div class="empty-icon">📄</div>
+        <p>暂无调查数据，无法生成报告</p>
+      </div>
+    `;
+    const btn = document.getElementById('btnDownloadReport');
+    if (btn) btn.style.display = 'none';
+    return;
+  }
+
+  const c1Records = records.filter(r => r.canteen === '一食堂');
+  const c2Records = records.filter(r => r.canteen === '二食堂');
+  const c1Count = c1Records.length;
+  const c2Count = c2Records.length;
+  const totalCount = records.length;
+
+  const allDimScores = calcDimensionScores(records);
+  const overallAll = calcOverallScore(allDimScores);
+  const overallPctAll = (overallAll / 5 * 100).toFixed(1);
+
+  const c1DimScores = calcDimensionScores(c1Records);
+  const c2DimScores = calcDimensionScores(c2Records);
+  const c1Overall = calcOverallScore(c1DimScores);
+  const c2Overall = calcOverallScore(c2DimScores);
+  const c1Pct = c1Count > 0 ? (c1Overall / 5 * 100).toFixed(1) : '--';
+  const c2Pct = c2Count > 0 ? (c2Overall / 5 * 100).toFixed(1) : '--';
+
+  const allDepts = new Set(records.map(r => r.department)).size;
+  const c1Depts = new Set(c1Records.map(r => r.department)).size;
+  const c2Depts = new Set(c2Records.map(r => r.department)).size;
+
+  function getImprovements(dimScores, count) {
+    if (count === 0) return [];
+    return [...dimScores]
+      .filter(d => d.count > 0)
+      .sort((a, b) => a.avg - b.avg)
+      .slice(0, 3)
+      .map(d => ({
+        dim: d.dim,
+        avg: d.avg,
+        pct: (d.avg / 5 * 100).toFixed(1),
+        level: d.avg < 2.5 ? 'urgent' : (d.avg < 3.5 ? 'warning' : 'normal'),
+        label: d.avg < 2.5 ? '急需改进' : (d.avg < 3.5 ? '需要关注' : '可优化')
+      }));
+  }
+
+  const c1Improve = getImprovements(c1DimScores, c1Count);
+  const c2Improve = getImprovements(c2DimScores, c2Count);
+
+  function buildComparisonRows() {
+    return DIMENSIONS.map((dim, i) => {
+      const s1 = c1DimScores[i];
+      const s2 = c2DimScores[i];
+      const a1 = s1.count > 0 ? s1.avg : 0;
+      const a2 = s2.count > 0 ? s2.avg : 0;
+      let better = '';
+      if (a1 > a2 && a1 > 0 && a2 > 0) better = '<span class="better">一食堂更优 ↑</span>';
+      else if (a2 > a1 && a1 > 0 && a2 > 0) better = '<span class="better" style="color:#f0a500;">二食堂更优 ↑</span>';
+      else if (a1 === a2 && a1 > 0) better = '<span style="color:#999;">持平</span>';
+      else better = '<span style="color:#ccc;">--</span>';
+      return `<tr>
+        <td style="text-align:left;font-weight:600;">${dim}</td>
+        <td class="c1-col">${a1 > 0 ? a1.toFixed(2) + '（' + (a1/5*100).toFixed(1) + '%）' : '--'}</td>
+        <td class="c2-col">${a2 > 0 ? a2.toFixed(2) + '（' + (a2/5*100).toFixed(1) + '%）' : '--'}</td>
+        <td>${better}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  function buildImproveHTML(improveList) {
+    return improveList.map((item, i) => `
+      <li>
+        <div class="improve-rank">${i + 1}</div>
+        <div class="improve-dim">${item.dim}</div>
+        <div class="improve-score">${item.avg.toFixed(2)} 分（${item.pct}%）</div>
+        <span class="improve-tag ${item.level}">${item.label}</span>
+      </li>
+    `).join('');
+  }
+
+  // 建议分类分析
+  const suggestionAnalysis = analyzeSuggestions(records);
+
+  let html = `
+    <div class="report-summary-grid">
+      <div class="report-stat-card highlight">
+        <div class="r-label">📋 参与调研总人数</div>
+        <div class="r-value">${totalCount}</div>
+        <div class="r-sub">份有效问卷</div>
+      </div>
+      <div class="report-stat-card">
+        <div class="r-label">🍽️ 一食堂参与人数</div>
+        <div class="r-value">${c1Count}</div>
+        <div class="r-sub">${totalCount > 0 ? (c1Count/totalCount*100).toFixed(1) : 0}% | ${c1Depts} 个部门</div>
+      </div>
+      <div class="report-stat-card">
+        <div class="r-label">🍽️ 二食堂参与人数</div>
+        <div class="r-value">${c2Count}</div>
+        <div class="r-sub">${totalCount > 0 ? (c2Count/totalCount*100).toFixed(1) : 0}% | ${c2Depts} 个部门</div>
+      </div>
+      <div class="report-stat-card highlight">
+        <div class="r-label">⭐ 整体综合满意度</div>
+        <div class="r-value">${overallAll.toFixed(2)}</div>
+        <div class="r-sub">${overallPctAll}%（满分5.00）</div>
+      </div>
+    </div>
+
+    <div class="report-section">
+      <h3>📊 各食堂综合得分对比</h3>
+      <div class="report-summary-grid">
+        <div class="report-stat-card">
+          <div class="r-label">一食堂综合满意度</div>
+          <div class="r-value" style="color:#667eea;">${c1Count > 0 ? c1Overall.toFixed(2) : '--'}</div>
+          <div class="r-sub">${c1Count > 0 ? c1Pct + '%（满分5.00）' : '暂无数据'}</div>
+        </div>
+        <div class="report-stat-card">
+          <div class="r-label">二食堂综合满意度</div>
+          <div class="r-value" style="color:#f0a500;">${c2Count > 0 ? c2Overall.toFixed(2) : '--'}</div>
+          <div class="r-sub">${c2Count > 0 ? c2Pct + '%（满分5.00）' : '暂无数据'}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="report-section">
+      <h3>🔍 各维度一二食堂详细对比</h3>
+      <div style="overflow-x:auto;">
+        <table class="report-comparison-table">
+          <thead>
+            <tr><th>调查维度</th><th>一食堂得分</th><th>二食堂得分</th><th>对比结果</th></tr>
+          </thead>
+          <tbody>${buildComparisonRows()}</tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="report-section">
+      <h3>⚠️ 各食堂需要提升的方面</h3>
+      <div class="report-canteen-block">
+        <h4><span class="badge c1">一食堂</span> 需要重点提升的维度</h4>
+        ${c1Improve.length > 0 ? `<ul class="report-improve-list">${buildImproveHTML(c1Improve)}</ul>` : '<p style="color:#999;text-align:center;padding:20px;">暂无数据</p>'}
+      </div>
+      <div class="report-canteen-block">
+        <h4><span class="badge c2">二食堂</span> 需要重点提升的维度</h4>
+        ${c2Improve.length > 0 ? `<ul class="report-improve-list">${buildImproveHTML(c2Improve)}</ul>` : '<p style="color:#999;text-align:center;padding:20px;">暂无数据</p>'}
+      </div>
+    </div>
+
+    <!-- 建议分类分析 -->
+    <div class="report-section">
+      <h3>💬 就餐人员建议分类分析</h3>
+      ${buildSuggestionAnalysisHTML(suggestionAnalysis, records)}
+    </div>
+
+    <div class="report-section" style="background:#fafbff;border-radius:14px;padding:20px;border:1px solid #eef0f7;">
+      <h3 style="margin-top:0;">💡 综合建议</h3>
+      <div style="line-height:2;color:#555;font-size:15px;">
+        <p>📌 本次调研共收集 <strong>${totalCount}</strong> 份有效数据，覆盖 <strong>${allDepts}</strong> 个部门。</p>
+        <p>📌 整体综合满意度 <strong>${overallAll.toFixed(2)} 分（${overallPctAll}%）</strong>，${overallAll >= 3.5 ? '整体表现良好，建议继续保持并关注细节优化。' : (overallAll >= 2.5 ? '整体表现一般，建议针对薄弱环节重点改进。' : '整体满意度偏低，需要全面排查问题并尽快改善。')}</p>
+        ${c1Count > 0 && c2Count > 0 ? `<p>📌 对比来看，<strong>${c1Overall >= c2Overall ? '一食堂' : '二食堂'}</strong>综合满意度更高（${Math.max(c1Overall, c2Overall).toFixed(2)} vs ${Math.min(c1Overall, c2Overall).toFixed(2)}），${c1Overall >= c2Overall ? '二食堂' : '一食堂'}需要在${c1Overall >= c2Overall ? c2Improve.map(d=>d.dim).join('、') : c1Improve.map(d=>d.dim).join('、')}等方面进行重点提升。</p>` : ''}
+        <p>📌 建议各食堂对照得分较低的维度，制定专项改进计划，并在下期调研中验证改善效果。</p>
+        ${suggestionAnalysis.hasSuggestions ? '<p>📌 针对就餐人员提出的具体建议，各食堂应逐条分析可行性，优先解决反映集中的问题。</p>' : ''}
+      </div>
+    </div>
+  `;
+
+  reportContent.innerHTML = html;
+
+  // 控制下载按钮显示
+  const btn = document.getElementById('btnDownloadReport');
+  if (btn) btn.style.display = 'inline-flex';
+}
+
+// ==================== 下载报告 ====================
+function downloadReport() {
+  if (allRecords.length === 0) {
+    showToast('暂无数据，请先导入调查数据', 'warn');
+    return;
+  }
+
+  const reportEl = document.getElementById('reportContent');
+  const reportHTML = reportEl.innerHTML;
+
+  // 构建完整可打印的HTML报告
+  const now = new Date();
+  const dateStr = now.getFullYear() + '年' + (now.getMonth() + 1) + '月' + now.getDate() + '日';
+  const timeStr = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+
+  const fullHTML = `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>食堂满意度综合报告</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+  background: #f5f5f5;
+  padding: 20px;
+  color: #333;
+}
+.container { max-width: 1100px; margin: 0 auto; }
+.card {
+  background: white;
+  border-radius: 16px;
+  padding: 36px;
+  margin-bottom: 24px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+}
+.report-header {
+  text-align: center;
+  padding: 40px 20px;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border-radius: 16px;
+  margin-bottom: 24px;
+}
+.report-header h1 { font-size: 28px; margin-bottom: 8px; }
+.report-header .report-meta { font-size: 14px; opacity: 0.9; margin-top: 8px; }
+
+.report-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
+  margin-bottom: 28px;
+}
+.report-stat-card {
+  background: linear-gradient(135deg, #f8f9ff 0%, #f0f2ff 100%);
+  border-radius: 14px;
+  padding: 20px;
+  text-align: center;
+  border: 1px solid #e8ebf8;
+}
+.report-stat-card.highlight {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  border: none;
+}
+.report-stat-card .r-label { font-size: 13px; color: #888; margin-bottom: 8px; }
+.report-stat-card.highlight .r-label { color: rgba(255,255,255,0.8); }
+.report-stat-card .r-value { font-size: 34px; font-weight: 800; color: #667eea; }
+.report-stat-card.highlight .r-value { color: white; }
+.report-stat-card .r-sub { font-size: 13px; color: #aaa; margin-top: 4px; }
+.report-stat-card.highlight .r-sub { color: rgba(255,255,255,0.7); }
+
+.report-section { margin-bottom: 28px; }
+.report-section h3 {
+  font-size: 18px;
+  color: #333;
+  margin-bottom: 16px;
+  padding-left: 14px;
+  border-left: 4px solid #667eea;
+}
+.report-canteen-block {
+  background: #fafbff;
+  border-radius: 14px;
+  padding: 24px;
+  margin-bottom: 20px;
+  border: 1px solid #eef0f7;
+}
+.report-canteen-block h4 {
+  font-size: 17px;
+  color: #333;
+  margin-bottom: 16px;
+}
+.badge {
+  display: inline-block;
+  padding: 4px 14px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 700;
+  color: white;
+}
+.badge.c1 { background: #667eea; }
+.badge.c2 { background: #f0a500; }
+
+.report-improve-list {
+  list-style: none;
+  padding: 0;
+}
+.report-improve-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  margin-bottom: 8px;
+  background: white;
+  border-radius: 10px;
+  border: 1px solid #f0f0f0;
+}
+.improve-rank {
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  background: #ffe0e0;
+  color: #e74c3c;
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 800; font-size: 14px;
+  flex-shrink: 0;
+}
+.improve-dim { flex: 1; font-size: 15px; font-weight: 600; color: #333; }
+.improve-score { font-weight: 700; font-size: 16px; color: #e74c3c; }
+.improve-tag {
+  font-size: 12px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  font-weight: 600;
+}
+.improve-tag.urgent { background: #ffe0e0; color: #e74c3c; }
+.improve-tag.warning { background: #fff3cc; color: #e88900; }
+.improve-tag.normal { background: #e0f0e0; color: #27ae60; }
+
+.report-comparison-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 12px;
+}
+.report-comparison-table th, .report-comparison-table td {
+  padding: 12px 14px;
+  text-align: center;
+  border-bottom: 1px solid #f0f0f0;
+  font-size: 14px;
+}
+.report-comparison-table th {
+  background: #fafbff;
+  font-weight: 700;
+  color: #555;
+}
+.report-comparison-table td { color: #333; }
+.c1-col { color: #667eea; font-weight: 700; }
+.c2-col { color: #f0a500; font-weight: 700; }
+.better { color: #27ae60; font-weight: 700; }
+
+/* 建议分类样式 */
+.suggestion-category {
+  background: white;
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 14px;
+  border: 1px solid #eef0f7;
+}
+.suggestion-category h5 {
+  font-size: 16px;
+  color: #333;
+  margin-bottom: 12px;
+}
+.cat-badge {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 14px;
+  font-size: 12px;
+  font-weight: 700;
+  color: white;
+}
+.suggestion-summary-box {
+  background: linear-gradient(135deg, #f8f9ff 0%, #f0f2ff 100%);
+  border-radius: 14px;
+  padding: 20px;
+  margin-bottom: 20px;
+  border: 1px solid #e8ebf8;
+}
+
+.report-footer {
+  text-align: center;
+  padding: 24px;
+  color: #999;
+  font-size: 13px;
+  border-top: 1px solid #f0f0f0;
+  margin-top: 32px;
+}
+
+@media print {
+  body { background: white; padding: 0; }
+  .card { box-shadow: none; break-inside: avoid; }
+}
+
+.report-print-btn { display: none; }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="report-header">
+    <h1>🍽️ 食堂满意度综合报告</h1>
+    <div class="report-meta">
+      生成日期：${dateStr} ${timeStr} | 数据来源：食堂满意度调查
+    </div>
+  </div>
+  <div class="card">
+    ${reportHTML}
+  </div>
+  <div class="report-footer">
+    <p>本报告由食堂满意度数据分析系统自动生成 | 生成时间：${dateStr} ${timeStr}</p>
+    <p>报告仅供内部参考，请勿外传</p>
+  </div>
+</div>
+</body>
+</html>`;
+
+  // 创建 Blob 并下载
+  const blob = new Blob([fullHTML], { type: 'text/html;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = '食堂满意度综合报告_' + dateStr.replace(/年|月/g, '') + '.html';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+
+  showToast('综合报告已下载', 'ok');
+}
+
+// ==================== 面板切换 ====================
+function renderAll() {
+  try { renderStats(); } catch(e) { console.error(e); }
+  try { renderDeptRanking(); } catch(e) { console.error(e); }
+  try { renderReport(); } catch(e) { console.error(e); }
+  if (typeof Chart !== 'undefined') {
+    // 先销毁旧图表再重建，确保百分比标签重绘
+    if (statsChartInstance) { statsChartInstance.destroy(); statsChartInstance = null; }
+    if (deptChartInstance) { deptChartInstance.destroy(); deptChartInstance = null; }
+    try { renderStatsBarChart(); } catch(e) { console.error(e); }
+    try { renderDeptBarChart(); } catch(e) { console.error(e); }
+  }
+}
+
+function switchPanel(name, evt) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  if (evt && evt.target) evt.target.classList.add('active');
+  renderAll();
+}
+</script>
+</body>
+</html>
